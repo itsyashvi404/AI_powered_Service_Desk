@@ -1,6 +1,6 @@
 # AI-Powered Service Desk
 
-An AI-assisted technical support platform built for the DigiPlus Technical Assessment. The application automatically analyzes support tickets, retrieves historical resolutions and knowledge base articles using vector search, generates troubleshooting recommendations using Groq LLM inference, and allows support engineers to review and approve recommendations before resolving tickets.
+An AI-assisted technical support platform. The application automatically analyzes support tickets, retrieves historical resolutions and knowledge base articles using vector search, generates troubleshooting recommendations using Groq LLM inference, and allows support engineers to review and approve recommendations before resolving tickets.
 
 ## Problem Statement
 
@@ -12,7 +12,7 @@ The system automates the support workflow with human verification:
 
 1. **Ticket Submission**: Users submit technical issues with a title, category, priority, and description.
 2. **AI Analysis**: The system extracts symptoms, system entities, and priority recommendations.
-3. **RAG Vector Retrieval**: Uses FAISS vector search over historical support tickets (Hugging Face dataset) and internal knowledge base articles to find relevant evidence.
+3. **RAG Vector Retrieval**: Uses FAISS vector search over historical support tickets and internal knowledge base articles to find relevant evidence.
 4. **LLM Recommendation**: Generates root-cause diagnoses and step-by-step troubleshooting instructions grounded in retrieved evidence.
 5. **Human Engineer Review**: Support engineers can approve, modify, reject, or escalate recommendations.
 6. **Resolution & Feedback**: Approved resolutions update the ticket status and are indexed back into the vector store for future ticket retrieval.
@@ -27,7 +27,7 @@ The system automates the support workflow with human verification:
 ## Project Structure
 
 ```
-digiplus-ai-support/
+ai-service-desk/
 ├── backend/
 │   ├── app/
 │   │   ├── api/          # Route handlers
@@ -71,7 +71,7 @@ Create a `.env` file in the `backend/` directory (you can copy `.env.example`):
 ```env
 GROQ_API_KEY=your_groq_api_key_here
 GROQ_MODEL=llama-3.3-70b-versatile
-DATABASE_URL=sqlite:///./digiplus.db
+DATABASE_URL=sqlite:///./app.db
 EMBEDDING_MODEL=all-MiniLM-L6-v2
 JWT_SECRET_KEY=your_secret_key
 FRONTEND_URL=http://localhost:5173
@@ -113,9 +113,9 @@ The frontend will start at `http://localhost:5173`.
 
 | Role | Email | Password |
 | :--- | :--- | :--- |
-| **User** | `user@digiplus.com` | `user123` |
-| **Support Engineer** | `engineer@digiplus.com` | `engineer123` |
-| **Admin** | `admin@digiplus.com` | `admin123` |
+| **User** | `user@example.com` | `user123` |
+| **Support Engineer** | `engineer@example.com` | `engineer123` |
+| **Admin** | `admin@example.com` | `admin123` |
 
 ## Testing
 
