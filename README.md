@@ -1,226 +1,127 @@
-# DigiPlus AI-Powered Technical Service Desk Platform
+# AI-Powered Service Desk
 
-A clean, modular, production-grade AI-assisted Service Desk application built for the DigiPlus Technical Assessment. Designed with a modular monolithic architecture, strict single-responsibility files, controlled Retrieval-Augmented Generation (RAG), a human-in-the-loop approval workflow, and a self-improving vector knowledge feedback loop.
+An AI-assisted technical support platform built for the DigiPlus Technical Assessment. The application automatically analyzes support tickets, retrieves historical resolutions and knowledge base articles using vector search, generates troubleshooting recommendations using Groq LLM inference, and allows support engineers to review and approve recommendations before resolving tickets.
 
----
+## Problem Statement
 
-## 1. Problem Statement
+IT support teams receive technical issues in natural language. Support engineers need to understand incoming issues, find relevant past tickets and internal documentation, generate effective troubleshooting steps, and keep an accurate record of resolutions.
 
-Support teams receive technical issues in unstructured natural language. The application automates incident analysis, extracts structured metadata, retrieves relevant historical support tickets and knowledge base articles using FAISS vector search, generates grounded troubleshooting recommendations using Groq LLM inference, and enforces a human engineer approval workflow (APPROVE, MODIFY, REJECT, ESCALATE) before ticket resolution. Approved resolutions automatically loop back directly into the FAISS vector index to enrich future ticket retrieval.
+## Solution
 
----
+The system automates the support workflow with human verification:
 
-## 2. System Architecture
+1. **Ticket Submission**: Users submit technical issues with a title, category, priority, and description.
+2. **AI Analysis**: The system extracts symptoms, system entities, and priority recommendations.
+3. **RAG Vector Retrieval**: Uses FAISS vector search over historical support tickets (Hugging Face dataset) and internal knowledge base articles to find relevant evidence.
+4. **LLM Recommendation**: Generates root-cause diagnoses and step-by-step troubleshooting instructions grounded in retrieved evidence.
+5. **Human Engineer Review**: Support engineers can approve, modify, reject, or escalate recommendations.
+6. **Resolution & Feedback**: Approved resolutions update the ticket status and are indexed back into the vector store for future ticket retrieval.
 
-```text
-                                  USER / SUPPORT ENGINEER
-                                            │
-                                            ▼
-                                React 18 + Vite Frontend
-                                 (Tailwind CSS Slate UI)
-                                            │
-                                          HTTP
-                                            │
-                                            ▼
-                                  FastAPI Backend (Py3.14)
-                                            │
-               ┌────────────────────────────┼────────────────────────────┐
-               │                            │                            │
-               ▼                            ▼                            ▼
-      Pydantic Validation           Service Layer                  JWT Security
-      (Schemas & Guardrails)   (Ticket, Agent, Approvals)       (bcrypt Hashing & RBAC)
-                                            │
-                 ┌──────────────────────────┼──────────────────────────┐
-                 ▼                          ▼                          ▼
-          SQLite Database                AI Agent                 RAG Engine
-        (SQLAlchemy ORM)           (Groq LLM Client)       (SentenceTransformers)
-                 │                          │                          │
-                 │                          │                          ▼
-                 │                          │                     FAISS Store
-                 │                          │                (Ticket & KB Index)
-                 │                          │                          │
-                 │                          └───────────┬──────────────┘
-                 │                                      ▼
-                 │                            AI Recommendation
-                 │                                      │
-                 │                                      ▼
-                 │                               HUMAN ENGINEER
-                 │                                      │
-                 │                            ┌─────────┼─────────┐
-                 │                            ▼         ▼         ▼
-                 │                         APPROVE   MODIFY    REJECT
-                 │                            │         │
-                 │                            └────┬────┘
-                 │                                 ▼
-                 │                          FINAL RESOLUTION
-                 │                                 │
-                 └─────────────────────────────────┼──────────────────────────┐
-                                                   ▼                          ▼
-                                            SQLite Saved             Loopback Vectorized
-                                             Resolution               into FAISS Index
+## Technology Stack
+
+- **Backend**: Python, FastAPI, SQLite, SQLAlchemy, Pydantic
+- **AI & RAG**: Groq API (LLM inference), SentenceTransformers (`all-MiniLM-L6-v2`), FAISS
+- **Frontend**: React, Vite, Tailwind CSS
+- **Authentication**: JWT authentication with bcrypt password hashing
+
+## Project Structure
+
 ```
-
----
-
-## 3. Technology Stack
-
-| Technology | Role & Purpose |
-| :--- | :--- |
-| **Python 3.14 + FastAPI** | Asynchronous REST API framework. |
-| **SQLite + SQLAlchemy ORM** | Relational database persistence and ORM models. |
-| **Pydantic v2** | API payload validation and LLM output JSON schema enforcement. |
-| **Groq SDK** | High-speed LLM inference using models like `llama-3.3-70b-versatile`. |
-| **SentenceTransformers** | Local vector embeddings (`all-MiniLM-L6-v2`) running offline. |
-| **FAISS (`faiss-cpu`)** | Vector similarity search over historical tickets and KB articles. |
-| **React 18 + Vite + Tailwind CSS** | Enterprise dashboard UI with dark slate theme, responsive sidebar, confidence gauges, and approval drawers. |
-| **JWT + bcrypt** | Password hashing and Role-Based Access Control (`USER`, `SUPPORT_ENGINEER`, `ADMIN`). |
-
----
-
-## 4. Project Directory Structure
-
-```text
 digiplus-ai-support/
-├── README.md                           # Documentation
-├── .gitignore                          # Git ignore configuration
-├── .env.example                        # Environment configuration template
-├── docker-compose.yml                  # Docker container configuration
-│
 ├── backend/
-│   ├── requirements.txt                # Backend dependencies
-│   ├── run.py                          # Application entry point
 │   ├── app/
-│   │   ├── main.py                     # FastAPI application router setup
-│   │   ├── config.py                   # Environment settings loader
-│   │   ├── api/                        # HTTP API controllers (auth, tickets, agent, approvals, knowledge, analytics)
-│   │   ├── database/                   # Database engine, SessionLocal, and seed script
-│   │   ├── models/                     # SQLAlchemy ORM models
-│   │   ├── schemas/                    # Pydantic schemas
-│   │   ├── services/                   # Business logic layer
-│   │   ├── ai/                         # Groq client, prompts, guardrails, output parser
-│   │   ├── rag/                        # Embeddings, FAISS vector store, ingestion scripts, retriever
-│   │   ├── security/                   # Bcrypt password hashing & JWT utilities
-│   │   └── utils/                      # Logging & custom exception handling
-│   ├── data/                           # Markdown knowledge base files and dataset caches
-│   ├── vector_store/                   # Persisted FAISS vector index files
-│   └── tests/                          # Pytest suite
-│
+│   │   ├── api/          # Route handlers
+│   │   ├── services/     # Business logic
+│   │   ├── models/       # Database models
+│   │   ├── schemas/      # Pydantic schemas
+│   │   ├── ai/           # Groq client & agent logic
+│   │   ├── rag/          # Embeddings & FAISS vector search
+│   │   ├── security/     # Auth & JWT helpers
+│   │   └── database/     # Database setup & seeding
+│   ├── data/             # Knowledge base articles
+│   ├── tests/            # Test suite
+│   ├── run.py            # Backend entrypoint
+│   └── requirements.txt  # Dependencies
 └── frontend/
-    ├── package.json                    # Node dependencies
-    ├── vite.config.js                  # Vite dev server configuration
-    ├── index.html                      # HTML entrypoint
-    └── src/
-        ├── App.jsx                     # Main application layout and routing
-        ├── main.jsx                    # React mounting entry point
-        ├── api/client.js               # Centralized Axios API client
-        ├── components/                 # UI components
-        ├── pages/                      # Application pages
-        ├── context/AuthContext.jsx     # Authentication context provider
-        └── utils/                      # Formatters and constants
+    ├── src/
+    │   ├── components/   # UI components
+    │   ├── pages/        # Dashboard, TicketDetails, KnowledgeBase, etc.
+    │   ├── context/      # AuthContext
+    │   └── api/          # API client
+    ├── package.json
+    └── vite.config.js
 ```
 
----
-
-## 5. Setup & Installation Instructions
+## Setup & Installation
 
 ### Prerequisites
-- Python 3.10 or higher
-- Node.js v18 or higher and npm
 
-### 1. Environment Configuration
-Copy `.env.example` to `.env` inside the `backend/` directory:
-```bash
-cp .env.example backend/.env
-```
+- Python 3.10+
+- Node.js 18+
 
-### 2. Backend Setup
-Navigate to the `backend/` folder and install dependencies:
+### 1. Backend Setup
+
 ```bash
 cd backend
 pip install -r requirements.txt
 ```
 
-### 3. Data Ingestion & Vector Store Indexing
-Run the ingestion scripts to build the FAISS vector indices:
+Create a `.env` file in the `backend/` directory (you can copy `.env.example`):
+
+```env
+GROQ_API_KEY=your_groq_api_key_here
+GROQ_MODEL=llama-3.3-70b-versatile
+DATABASE_URL=sqlite:///./digiplus.db
+EMBEDDING_MODEL=all-MiniLM-L6-v2
+JWT_SECRET_KEY=your_secret_key
+FRONTEND_URL=http://localhost:5173
+```
+
+### 2. Ingest Initial Data
+
+Run the ingestion scripts to build the FAISS vector stores:
+
 ```bash
-# Index local Markdown Knowledge Base articles
+# Ingest local Markdown knowledge base articles
 python -m app.rag.ingest_knowledge_base
 
-# Index Hugging Face support dataset
+# Ingest historical help desk tickets dataset
 python -m app.rag.ingest_dataset
 ```
 
-### 4. Run Backend Server
+### 3. Run Backend
+
 ```bash
 python run.py
 ```
-- API Base URL: `http://localhost:8000/`
-- Interactive OpenAPI Documentation: `http://localhost:8000/docs`
-- Health Check: `http://localhost:8000/health`
 
-### 5. Frontend Setup & Run
-In a separate terminal, navigate to the `frontend/` folder:
+The backend will start at `http://localhost:8000`. API documentation is available at `http://localhost:8000/docs`.
+
+### 4. Frontend Setup
+
+In a new terminal:
+
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-- React Web Application: `http://localhost:5173/`
 
----
+The frontend will start at `http://localhost:5173`.
 
-## 6. Pre-seeded Demo Credentials
+## Demo Accounts
 
-| Role | Email | Password | Access Level |
-| :--- | :--- | :--- | :--- |
-| **User** | `user@digiplus.com` | `user123` | Create incidents, view own tickets, add comments. |
-| **Support Engineer** | `engineer@digiplus.com` | `engineer123` | Access Review Queue, review AI diagnosis, approve/modify solutions, manage KB. |
-| **Administrator** | `admin@digiplus.com` | `admin123` | Full access, user management, trigger vector re-indexing. |
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| **User** | `user@digiplus.com` | `user123` |
+| **Support Engineer** | `engineer@digiplus.com` | `engineer123` |
+| **Admin** | `admin@digiplus.com` | `admin123` |
 
----
+## Testing
 
-## 7. Key Operational Workflows
+Run backend tests using Pytest:
 
-### RAG Incident Analysis Workflow
-1. User submits an issue: *"Cannot connect to corporate VPN after password change."*
-2. Input text passes security guardrails (length check, prompt injection safety).
-3. Backend converts text to a vector using `SentenceTransformer('all-MiniLM-L6-v2')`.
-4. FAISS searches `ticket_index` (Hugging Face dataset) and `kb_index` (Markdown articles) for similar records.
-5. Retrieved context is passed to Groq LLM with strict JSON schema instructions.
-6. Pydantic validates LLM JSON output and assigns a confidence score.
-
-### Human-in-the-Loop Approval & Loopback
-1. Ticket status moves to `WAITING_FOR_ENGINEER`.
-2. Support Engineer reviews diagnosis, confidence gauge, and RAG evidence tabs.
-3. Engineer selects an action:
-   - **APPROVE**: Recommendation becomes supported resolution.
-   - **MODIFY**: Engineer adjusts resolution text; both versions preserved.
-   - **REJECT**: Reason recorded for review.
-   - **ESCALATE**: Escalates ticket for senior support.
-4. When ticket reaches `RESOLVED`, the final approved solution is automatically vectorized and appended to the FAISS `ticket_index` so future incidents benefit from past human decisions.
-
----
-
-## 8. Automated Testing
-
-Run the backend Pytest suite:
 ```bash
 cd backend
 pytest -v tests/
 ```
-
-Test coverage includes Authentication, Ticket CRUD, RAG Vector Retrieval, AI Output Parsing, and Human Approvals.
-
----
-
-## 9. API Reference Summary
-
-- `POST /auth/login`: Authenticate and obtain JWT access token.
-- `POST /tickets`: Create a new support ticket.
-- `GET /tickets`: List tickets with optional status and priority filters.
-- `POST /tickets/{id}/analyze`: Trigger AI RAG reasoning pipeline.
-- `GET /tickets/{id}/similar`: Retrieve RAG evidence matches.
-- `GET /approvals`: List tickets awaiting human engineer review.
-- `POST /approvals/{ticket_id}`: Submit engineer decision (APPROVE, MODIFY, REJECT, ESCALATE).
-- `POST /knowledge/reindex`: Rebuild FAISS Knowledge Base vector index.
-- `GET /analytics/stats`: System metrics data for dashboard cards.
