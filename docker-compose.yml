@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - GROQ_MODEL=${GROQ_MODEL:-llama-3.3-70b-versatile}
+      - DATABASE_URL=sqlite:///./digiplus.db
+      - EMBEDDING_MODEL=all-MiniLM-L6-v2
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-digiplus_super_secret_jwt_key_2026}
+    volumes:
+      - ./backend/data:/app/data
+      - ./backend/vector_store:/app/vector_store
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
